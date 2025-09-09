@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather Monitoring System</title>
+<style>
+:root {
+    --glass-bg: rgba(255, 255, 255, 0.08);
+    --glass-hover: rgba(255, 255, 255, 0.18);
+    --accent: #00e0ff;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+    min-height: 100vh;
+    overflow: hidden;
+}
+
+/* RAIN CONTAINER */
+.rain {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+.drop {
+    position: absolute;
+    width: 2px;
+    height: 15px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    filter: blur(1px);
+    animation: fall linear infinite;
+}
+@keyframes fall {
+    from { transform: translateY(-20px); }
+    to { transform: translateY(100vh); }
+}
+
+/* INTRO SCREEN */
+.intro {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    transition: opacity 1s ease;
+}
+.intro h1 {
+    font-size: 2rem;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,224,255,0.7);
+    animation: glow 1.5s infinite alternate;
+}
+@keyframes glow {
+    from { text-shadow: 0 0 10px rgba(0,224,255,0.4); }
+    to { text-shadow: 0 0 25px rgba(0,224,255,1); }
+}
+.intro.hidden { opacity: 0; pointer-events: none; }
+
+/* NAV BAR */
+.navbar {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 50px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20px;
+    box-sizing: border-box;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    z-index: 1000;
+}
+.navbar .brand {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--accent);
+    text-shadow: 0 0 8px rgba(0,224,255,0.5);
+}
+.navbar .brand i {
+    display: inline-block;
+    animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+    0%, 100% { transform: translateY(2px); }
+    50% { transform: translateY(-2px); }
+}
+
+.navbar .clock-gear {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #fff;
+}
+.gear-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--glass-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.gear-circle:hover {
+    transform: scale(1.1);
+    background: var(--glass-hover);
+}
+
+/* BUTTONS COLUMN */
+.buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: flex-start;
+    margin-top: 70px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 400px;
+    z-index: 2;
+}
+button {
+    width: 100%;
+    height: 50px;
+    background: var(--glass-bg);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    text-align: left;
+    padding-left: 15px;
+}
+button:hover {
+    background: var(--glass-hover);
+    transform: translateY(-2px) scale(1.05);
+    border-color: var(--accent);
+    box-shadow: 0 6px 25px rgba(0,0,0,0.25);
+}
+
+/* DETAILS PANEL */
+.container {
+    width: 100%;
+    max-width: 400px;
+    z-index: 2;
+}
+.details-panel {
+    background: var(--glass-bg);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255,255,255,0.1);
+    min-height: 20vh;
+    margin-bottom: 40px;
+}
+.details-panel h6 {
+    margin: 0 0 15px 0;
+    font-size: 1.2rem;
+    text-align: center;
+    color: var(--accent);
+    text-shadow: 0 0 10px rgba(0,224,255,0.5);
+}
+.detail {
+    position: absolute;
+    top: 60px;
+    left: 100%;
+    width: calc(100% - 40px);
+    opacity: 0;
+    padding: 10px;
+    box-sizing: border-box;
+    transition: all 0.6s cubic-bezier(0.77, 0, 0.175, 1);
+    line-height: 1.5;
+}
+.detail.active {
+    left: 20px;
+    opacity: 1;
+}
+
+/* CREDITS OVERLAY */
+#creditsOverlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.95);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+    font-size: 1.5rem;
+    text-align: center;
+    gap: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1s ease;
+    z-index: 3000;
+}
+#creditsOverlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Rain Overlay -->
+<div class="rain-bg" id="rain-bg"></div>
+
+<!-- INTRO SCREEN -->
+<div class="intro" id="intro">
+    <h1>Welcome to, <b>TriBotics</b></h1>
+</div>
+
+<!-- NAV BAR -->
+<div class="navbar">
+    <div class="brand"><i>Tri</i><b>Botics</b></div>
+    <div class="clock-gear">
+        <div id="timeDisplay"></div>
+        <div class="gear-circle" onclick="toggleCredits()">⚙️</div>
+    </div>
+</div>
+
+<!-- BUTTONS -->
+<div class="buttons">
+    <button onclick="showDetail('ldr')"><b>LDR Sensor</b></button>
+    <button onclick="showDetail('rain')"><b>Rain Sensor</b></button>
+    <button onclick="showDetail('dht')"><b>DHT11 Sensor</b></button>
+    <button onclick="showDetail('ard')"><b>Arduino Nano</b></button>
+    <button onclick="showDetail('display')"><b>Display</b></button>
+    <button onclick="showDetail('power')"><b>Power Source</b></button>
+</div>
+
+<!-- DETAILS PANEL -->
+<div class="container">
+    <div class="details-panel">
+        <h6>🌦 Weather Monitoring System</h6>
+        <div id="ldr" class="detail">☀ <strong><b>LDR Sensor</b></strong> — Measures the brightness of the sun using light intensity readings.</div>
+        <div id="rain" class="detail">🌧 <strong><b>Rain Sensor</b></strong> — Detects rainfall by sensing water droplets on its surface.</div>
+        <div id="dht" class="detail">🌡 <strong><b>DHT11 Sensor</b></strong> — Measures temperature and humidity in the atmosphere.</div>
+        <div id="ard" class="detail">💻 <strong><b>Arduino Nano</b></strong> — Main computation unit that processes sensor data and hosts a live website showing temperature, humidity, precipitation, and sunlight brightness.</div>
+        <div id="display" class="detail">🖥 <strong><b>Display</b></strong> — Shows real-time humidity, temperature, precipitation condition, and brightness of the sun.</div>
+        <div id="power" class="detail">🔋 <strong><b>Power Source</b></strong> — Supplies stable power to all components, ensuring uninterrupted operation of the weather monitoring system.</div>
+    </div>
+</div>
+
+<!-- CREDITS OVERLAY -->
+<div id="creditsOverlay"><b>
+    
+    <div><i>Website</i> by Aryav Bose</div>
+    <div><i>Project by</i> Rajarsi Ballabh</div>
+    <div><i>Publishing and Marketing</i> by Sagnik Acharjya</div>
+
+ <h1>E N D</h1>
+</div></b>
+
+<script>
+function showDetail(id) {
+    document.querySelectorAll('.detail').forEach(d => d.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+// Live clock
+function updateClock() {
+    const now = new Date();
+    const hours = now.getHours() % 12 || 12;
+    const minutes = now.getMinutes().toString().padStart(2,'0');
+    const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+    document.getElementById('timeDisplay').textContent = `${hours}:${minutes} ${ampm} |`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Intro fade out
+window.addEventListener("load", () => {
+    setTimeout(() => {
+        document.getElementById("intro").classList.add("hidden");
+    }, 3000);
+});
+
+// Rain drops
+const rain = document.getElementById("rain-bg");
+for (let i = 0; i < 150; i++) {
+    const drop = document.createElement("div");
+    drop.classList.add("drop");
+    drop.style.left = Math.random() * 100 + "vw";
+    drop.style.animationDuration = (0.5 + Math.random()*1.5) + "s";
+    drop.style.opacity = Math.random();
+    drop.style.height = 10 + Math.random() * 10 + "px";
+    rain.appendChild(drop);
+}
+
+// Credits toggle
+function toggleCredits() {
+    const overlay = document.getElementById("creditsOverlay");
+    overlay.classList.toggle("active");
+}
+</script>
+</body>
+</html>
